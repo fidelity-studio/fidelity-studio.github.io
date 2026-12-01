@@ -4,6 +4,10 @@
 	var mapElement = document.getElementById('map');
 	var loading = false;
 	var initialized = false;
+	var map = null;
+	var center = null;
+	var layoutTimeout = null;
+	var openLayoutDelay = 350;
 
 	if (!mapElement)
 		return;
@@ -13,8 +17,9 @@
 			return;
 
 		initialized = true;
-		var map = new naver.maps.Map(mapElement, {
-			center: new naver.maps.LatLng(37.3142585, 126.8391487),
+		center = new naver.maps.LatLng(37.3142585, 126.8391487);
+		map = new naver.maps.Map(mapElement, {
+			center: center,
 			zoom: 16,
 			minZoom: 13,
 			zoomControl: false,
@@ -27,6 +32,28 @@
 			position: new naver.maps.LatLng(37.312544, 126.839270),
 			map: map
 		});
+
+		scheduleMapLayout(openLayoutDelay);
+	}
+
+	function resizeMap() {
+		if (!map || !window.naver || !window.naver.maps)
+			return;
+
+		var bounds = mapElement.getBoundingClientRect();
+		if (!bounds.width || !bounds.height)
+			return;
+
+		map.setSize(new naver.maps.Size(
+			Math.round(bounds.width),
+			Math.round(bounds.height)
+		));
+		map.setCenter(center);
+	}
+
+	function scheduleMapLayout(delay) {
+		window.clearTimeout(layoutTimeout);
+		layoutTimeout = window.setTimeout(resizeMap, delay);
 	}
 
 	function loadMap() {
@@ -55,10 +82,16 @@
 	}
 
 	function loadWhenLocationOpens() {
-		if (window.location.hash === '#location')
+		if (window.location.hash === '#location') {
 			loadMap();
+			scheduleMapLayout(openLayoutDelay);
+		}
 	}
 
 	window.addEventListener('hashchange', loadWhenLocationOpens);
+	window.addEventListener('resize', function() {
+		if (window.location.hash === '#location')
+			scheduleMapLayout(150);
+	});
 	loadWhenLocationOpens();
 })();
